@@ -132,6 +132,7 @@ if ("IntersectionObserver" in window) {
       if (!seenSections.has(entry.target.id)) {
         seenSections.add(entry.target.id);
         if (entry.target.id === "projects") showToast("Advancement made: Quest log unlocked.");
+        if (entry.target.id === "credentials") showToast("Advancement made: Certifications unlocked.");
         if (entry.target.id === "contact") showToast("Advancement made: Trade offer received.");
       }
     });
@@ -140,24 +141,209 @@ if ("IntersectionObserver" in window) {
   sections.forEach((section) => navObserver.observe(section));
 }
 
-const invTooltip = document.getElementById("invTooltip");
-const invName = invTooltip ? invTooltip.querySelector(".inv-tooltip__name") : null;
-const invDesc = invTooltip ? invTooltip.querySelector(".inv-tooltip__desc") : null;
-const inventorySlots = document.querySelectorAll(".slot--filled");
+function setupInventory(gridId, tooltipId, extraSlots = []) {
+  const grid = document.getElementById(gridId);
+  const tooltip = document.getElementById(tooltipId);
+  if (!grid || !tooltip) return;
+  const name = tooltip.querySelector(".inv-tooltip__name");
+  const desc = tooltip.querySelector(".inv-tooltip__desc");
+  const slots = [...grid.querySelectorAll(".slot--filled"), ...extraSlots];
 
-function inspectSlot(slot) {
-  if (!invName || !invDesc) return;
-  invName.textContent = slot.dataset.name || "UNKNOWN ITEM";
-  invDesc.textContent = slot.dataset.desc || "No description.";
+  function inspect(slot) {
+    if (!name || !desc) return;
+    name.textContent = slot.dataset.name || "UNKNOWN ITEM";
+    desc.textContent = slot.dataset.desc || "No description.";
+  }
+
+  slots.forEach((slot) => {
+    if (slot.dataset.name) {
+      slot.setAttribute("aria-label", `${slot.dataset.name}: ${slot.dataset.desc || "Skill"}`);
+    }
+    slot.addEventListener("mouseenter", () => inspect(slot));
+    slot.addEventListener("focus", () => inspect(slot));
+    slot.addEventListener("click", () => inspect(slot));
+  });
 }
 
-inventorySlots.forEach((slot) => {
-  if (slot.dataset.name) {
-    slot.setAttribute("aria-label", `${slot.dataset.name}: ${slot.dataset.desc || "Skill"}`);
+setupInventory("inventoryGrid", "invTooltip");
+setupInventory("modalInventoryGrid", "inventoryTooltip", document.querySelectorAll(".inventory-armor .slot--filled, .mc-inv__hotbar .slot--filled"));
+
+const characterButton = document.getElementById("characterButton");
+const inventoryModal = document.getElementById("inventoryModal");
+const inventoryDialog = inventoryModal ? inventoryModal.querySelector(".inventory-dialog") : null;
+const inventoryClose = inventoryModal ? inventoryModal.querySelector(".inventory-close") : null;
+const inventoryTooltip = document.getElementById("inventoryTooltip");
+let lastFocusedElement = null;
+let inventoryOpen = false;
+
+function resetInventoryTooltip() {
+  if (!inventoryTooltip) return;
+  const name = inventoryTooltip.querySelector(".inv-tooltip__name");
+  const desc = inventoryTooltip.querySelector(".inv-tooltip__desc");
+  if (name) name.textContent = "SELECT A SLOT";
+  if (desc) desc.textContent = "Hover or tap an item to inspect.";
+}
+
+function openInventory() {
+  if (!inventoryModal || !inventoryDialog) return;
+  const active = document.activeElement;
+  lastFocusedElement = active instanceof HTMLElement && active !== document.body ? active : characterButton;
+  resetInventoryTooltip();
+  inventoryModal.hidden = false;
+  document.body.classList.add("inventory-open");
+  inventoryOpen = true;
+  if (characterButton) characterButton.setAttribute("aria-expanded", "true");
+  inventoryDialog.scrollTop = 0;
+  const focusTarget = inventoryClose || inventoryDialog;
+  window.requestAnimationFrame(() => focusTarget.focus());
+}
+
+function closeInventory() {
+  if (!inventoryModal || !inventoryOpen) return;
+  inventoryOpen = false;
+  inventoryModal.hidden = true;
+  document.body.classList.remove("inventory-open");
+  if (characterButton) characterButton.setAttribute("aria-expanded", "false");
+  const returnTarget = lastFocusedElement instanceof HTMLElement ? lastFocusedElement : characterButton;
+  if (returnTarget) returnTarget.focus();
+  lastFocusedElement = null;
+}
+
+let suppressInventoryClick = false;
+let spinResumeTimer;
+
+function initSkinSpinner() {
+  const canvas = document.getElementById("heroSkinCanvas");
+  const stack = characterButton ? characterButton.querySelector(".character-stack") : null;
+  const holder = canvas ? canvas.closest(".skin-viewer") : null;
+  if (!canvas || !stack || !holder || !window.skinview3d) return;
+
+  stack.classList.add("is-3d");
+  const width = Math.max(1, Math.round(holder.clientWidth));
+  const height = Math.max(1, Math.round(holder.clientHeight));
+
+  try {
+    const viewer = new window.skinview3d.SkinViewer({
+      canvas,
+      skin: "assets/skin.png",
+      width,
+      height
+    });
+    viewer.controls.enableZoom = false;
+    viewer.controls.enablePan = false;
+    viewer.controls.rotateSpeed = 0.75;
+    viewer.autoRotate = !reduceMotion;
+    viewer.autoRotateSpeed = 0.65;
+    viewer.animation = reduceMotion ? null : new window.skinview3d.IdleAnimation();
+
+    const resize = () => {
+      const w = Math.max(1, Math.round(holder.clientWidth));
+      const h = Math.max(1, Math.round(holder.clientHeight));
+      viewer.width = w;
+      viewer.height = h;
+    };
+
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(resize).observe(holder);
+    } else {
+      window.addEventListener("resize", resize);
+    }
+
+    canvas.addEventListener("webglcontextlost", () => {
+      stack.classList.remove("is-3d");
+    }, { once: true });
+
+    if (characterButton) {
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+
+      characterButton.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        dragging = true;
+        moved = false;
+        startX = event.clientX;
+        startY = event.clientY;
+        viewer.autoRotate = false;
+        window.clearTimeout(spinResumeTimer);
+      });
+
+      characterButton.addEventListener("pointermove", (event) => {
+        if (!dragging) return;
+        if (Math.abs(event.clientX - startX) > 5 || Math.abs(event.clientY - startY) > 5) {
+          moved = true;
+        }
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (moved) {
+          suppressInventoryClick = true;
+          window.setTimeout(() => {
+            suppressInventoryClick = false;
+          }, 400);
+        }
+        spinResumeTimer = window.setTimeout(() => {
+          viewer.autoRotate = !reduceMotion;
+        }, 1600);
+      };
+
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+    }
+  } catch (error) {
+    stack.classList.remove("is-3d");
   }
-  slot.addEventListener("mouseenter", () => inspectSlot(slot));
-  slot.addEventListener("focus", () => inspectSlot(slot));
-  slot.addEventListener("click", () => inspectSlot(slot));
+}
+
+initSkinSpinner();
+
+if (characterButton) {
+  characterButton.addEventListener("click", (event) => {
+    if (suppressInventoryClick) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      suppressInventoryClick = false;
+      return;
+    }
+    openInventory();
+  });
+}
+
+if (inventoryModal) {
+  inventoryModal.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("[data-inventory-close]")) {
+      closeInventory();
+    }
+  });
+}
+
+window.addEventListener("keydown", (event) => {
+  if (!inventoryOpen) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeInventory();
+    return;
+  }
+  if (event.key !== "Tab" || !inventoryDialog) return;
+  const focusable = Array.from(inventoryDialog.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (document.activeElement === inventoryDialog) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+    return;
+  }
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 });
 
 function copyTextFallback(text) {
@@ -185,6 +371,7 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if (inventoryOpen) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   const target = event.target;
   if (target instanceof HTMLElement && target.closest("input, textarea, select")) return;
@@ -194,7 +381,8 @@ window.addEventListener("keydown", (event) => {
     "3": "#skills",
     "4": "#projects",
     "5": "#experience",
-    "6": "#contact"
+    "6": "#credentials",
+    "7": "#contact"
   };
   const route = routes[event.key];
   if (!route) return;
