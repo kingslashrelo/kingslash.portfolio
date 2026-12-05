@@ -476,6 +476,7 @@ body[data-theme="night"] .quick-stats li {
   font-family: var(--pixel);
   font-size: 8px;
   line-height: 1.4;
+  text-align: center;
   text-shadow: 2px 2px 0 var(--line);
   box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
 }
