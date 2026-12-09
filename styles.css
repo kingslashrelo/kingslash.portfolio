@@ -1411,7 +1411,7 @@ a.contact-link:focus-visible {
 .toast {
   position: fixed;
   z-index: 70;
-  bottom: 104px;
+  bottom: calc(104px + max(env(safe-area-inset-bottom), 14px));
   left: 50%;
   display: flex;
   align-items: center;
@@ -1939,7 +1939,7 @@ body.inventory-open {
   }
 
   .toast {
-    bottom: 84px;
+    bottom: calc(84px + max(env(safe-area-inset-bottom), 14px));
   }
 
   .hotbar {
