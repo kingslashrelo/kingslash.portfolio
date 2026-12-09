@@ -1,0 +1,109 @@
+.void-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 54%, rgba(62,0,12,.28), transparent 70%),
+    radial-gradient(ellipse 120% 80% at 50% 50%, rgba(26,18,32,.72) 0%, rgba(13,9,16,.92) 45%, rgba(5,3,6,.98) 100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .55s ease, visibility 0s linear .55s;
+}
+
+body.is-voiding .void-overlay {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity .55s ease, visibility 0s linear 0s;
+}
+
+.void-overlay__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.void-overlay__message {
+  position: relative;
+  z-index: 2;
+  padding: 32px 24px 48px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(20px) scale(.96);
+  transition: opacity .8s ease .6s, transform .8s ease .6s;
+}
+
+body.is-voiding .void-overlay__message {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.void-overlay__title {
+  margin: 0;
+  color: var(--sand);
+  font-family: var(--pixel);
+  font-size: clamp(14px, 3.2vw, 42px);
+  line-height: 1.45;
+  letter-spacing: .08em;
+  text-shadow:
+    3px 3px 0 rgba(62,0,12,.95),
+    0 0 18px rgba(185,163,139,.22),
+    0 0 40px rgba(62,0,12,.45);
+}
+
+.void-overlay__sub {
+  margin: 24px 0 0;
+  color: rgba(185,163,139,.78);
+  font-family: var(--pixel);
+  font-size: clamp(7px, .9vw, 10px);
+  line-height: 2;
+  letter-spacing: .12em;
+  text-shadow: 2px 2px 0 rgba(62,0,12,.85);
+}
+
+.void-overlay__hint {
+  margin: 12px 0 0;
+  color: #c98a92;
+  font-family: var(--pixel);
+  font-size: clamp(6px, .72vw, 8px);
+  line-height: 1.9;
+  letter-spacing: .12em;
+  text-shadow: 1px 1px 0 rgba(44,31,51,.9);
+}
+
+.topbar,
+main,
+.footer,
+.hotbar {
+  transition: transform .9s cubic-bezier(.22,.8,.2,1), filter .9s ease, opacity .9s ease;
+  transform-origin: 50% 35vh;
+}
+
+body.is-voiding .topbar,
+body.is-voiding main,
+body.is-voiding .footer,
+body.is-voiding .hotbar {
+  transform: scale(.18) translateY(-8vh);
+  filter: blur(2px) brightness(.25);
+  opacity: 0;
+}
+
+body.is-voiding {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .void-overlay,
+  .void-overlay__message,
+  .topbar,
+  main,
+  .footer,
+  .hotbar {
+    transition: none;
+  }
+}
