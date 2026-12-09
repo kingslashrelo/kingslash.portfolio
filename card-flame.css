@@ -16,6 +16,9 @@ main,
 
 .panel.is-flame-card {
   position: relative;
+  --rx: 0deg;
+  --ry: 0deg;
+  --lift: 0px;
   background:
     linear-gradient(135deg, rgba(185, 163, 139, 0.08), transparent 44%),
     linear-gradient(180deg, rgba(61, 44, 72, 0.86), rgba(44, 31, 51, 0.90));
@@ -55,6 +58,23 @@ main,
     );
 }
 
+.panel.is-flame-card.reveal {
+  transform: translateY(24px) perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+}
+
+.panel.is-flame-card.reveal.is-visible {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+}
+
+.panel.is-flame-card:hover {
+  --lift: -5px;
+  z-index: 2;
+}
+
+.panel.is-flame-card.is-tilting {
+  transition: opacity .6s var(--ease), transform .22s ease, box-shadow .22s ease;
+}
+
 body.flame-fallback .panel.is-flame-card {
   box-shadow:
     var(--shadow),
@@ -69,5 +89,14 @@ body.is-voiding #cardFlameLayer {
 @media (prefers-reduced-motion: reduce) {
   #cardFlameLayer {
     opacity: .9;
+  }
+
+  .panel.is-flame-card.reveal,
+  .panel.is-flame-card.reveal.is-visible {
+    transform: none;
+  }
+
+  .panel.is-flame-card:hover {
+    --lift: 0px;
   }
 }

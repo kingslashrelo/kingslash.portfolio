@@ -162,13 +162,23 @@
     card.addEventListener("pointermove", (event) => {
       if (reduced.matches) return;
       const rect = card.getBoundingClientRect();
-      state.x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-      state.y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      state.x = x * 2;
+      state.y = y * 2;
+      if (event.pointerType === "touch") return;
+      card.classList.add("is-tilting");
+      card.style.setProperty("--rx", `${(-y * 8).toFixed(2)}deg`);
+      card.style.setProperty("--ry", `${(x * 8).toFixed(2)}deg`);
     });
-    card.addEventListener("pointerleave", () => {
+    const resetTilt = () => {
       state.x = 0;
       state.y = 0;
-    });
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--ry", "0deg");
+    };
+    card.addEventListener("pointerleave", resetTilt);
+    card.addEventListener("pointercancel", resetTilt);
   });
 
   function resizeCanvas() {
@@ -246,6 +256,15 @@
   reduced.addEventListener("change", () => {
     cancelAnimationFrame(raf);
     if (reduced.matches) {
+      cards.forEach((card) => {
+        const state = pointer.get(card);
+        if (state) {
+          state.x = 0;
+          state.y = 0;
+        }
+        card.style.setProperty("--rx", "0deg");
+        card.style.setProperty("--ry", "0deg");
+      });
       draw(performance.now());
     } else {
       start = performance.now();
