@@ -1321,7 +1321,12 @@ a.contact-link:focus-visible {
   transition: border-color .15s ease, background-color .15s ease, color .15s ease, transform .15s ease;
 }
 
-.hot-slot:hover,
+@media (hover: hover) and (pointer: fine) {
+  .hot-slot:hover {
+    transform: translateY(-3px);
+  }
+}
+
 .hot-slot:focus-visible {
   transform: translateY(-3px);
   border-color: var(--sand-light);

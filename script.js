@@ -114,6 +114,12 @@ const navLinks = Array.from(document.querySelectorAll(".hot-slot"));
 const sections = Array.from(document.querySelectorAll("main section[id]"));
 const seenSections = new Set();
 
+navLinks.forEach((link) => {
+  link.addEventListener("click", (event) => {
+    if (event.detail > 0) link.blur();
+  });
+});
+
 function setActiveNav(id) {
   navLinks.forEach((link) => {
     const active = link.dataset.section === id;
