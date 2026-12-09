@@ -1,0 +1,73 @@
+#cardFlameLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+
+main,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+
+.panel.is-flame-card {
+  position: relative;
+  background:
+    linear-gradient(135deg, rgba(185, 163, 139, 0.08), transparent 44%),
+    linear-gradient(180deg, rgba(61, 44, 72, 0.86), rgba(44, 31, 51, 0.90));
+  background:
+    linear-gradient(135deg, rgba(185, 163, 139, 0.08), transparent 44%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel-2) 86%, transparent),
+      color-mix(in srgb, var(--panel) 90%, transparent)
+    );
+}
+
+.panel.is-flame-card.quest--featured {
+  background:
+    linear-gradient(135deg, rgba(185, 163, 139, 0.08), transparent 52%),
+    linear-gradient(180deg, rgba(61, 44, 72, 0.86), rgba(44, 31, 51, 0.90));
+  background:
+    linear-gradient(135deg, rgba(185, 163, 139, 0.08), transparent 52%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel-2) 86%, transparent),
+      color-mix(in srgb, var(--panel) 90%, transparent)
+    );
+}
+
+.panel.is-flame-card.sign {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(44, 31, 51, 0.12) 22px 24px),
+    linear-gradient(90deg, rgba(68, 52, 79, 0.84), rgba(62, 0, 12, 0.88) 48%, rgba(44, 31, 51, 0.86));
+  background:
+    repeating-linear-gradient(0deg, transparent 0 22px, rgba(44, 31, 51, 0.12) 22px 24px),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--plum-soft) 84%, transparent),
+      color-mix(in srgb, var(--wine) 88%, transparent) 48%,
+      color-mix(in srgb, var(--plum) 86%, transparent)
+    );
+}
+
+body.flame-fallback .panel.is-flame-card {
+  box-shadow:
+    var(--shadow),
+    0 0 44px rgba(62, 0, 12, 0.42),
+    inset 0 0 40px rgba(62, 0, 12, 0.24);
+}
+
+body.is-voiding #cardFlameLayer {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cardFlameLayer {
+    opacity: .9;
+  }
+}
