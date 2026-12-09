@@ -1,7 +1,9 @@
 (() => {
   const voidReduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const voidTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
   const voidOverlay = document.getElementById("voidOverlay");
   const voidCanvas = document.getElementById("voidCanvas");
+  const voidTeaser = document.getElementById("voidTeaser");
   if (voidOverlay && voidCanvas && voidCanvas.getContext) {
     const vctx = voidCanvas.getContext("2d");
     const glyphs = " .,:;i1tfLCG08@#%$&?*+=-~^\"'`";
@@ -128,6 +130,7 @@
       voidActive = true;
       document.body.classList.add("is-voiding");
       voidOverlay.setAttribute("aria-hidden", "false");
+      updateVoidTeaser();
       sizeVoid();
       startVoid();
     }
@@ -140,8 +143,17 @@
       document.body.classList.remove("is-voiding");
       voidOverlay.setAttribute("aria-hidden", "true");
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      window.scrollTo({ top: Math.max(0, Math.min(scrollLockY, maxScroll) - 260), behavior: "auto" });
+      window.scrollTo({ top: Math.max(0, Math.min(scrollLockY, maxScroll) - 48), behavior: "auto" });
       lastVoidScrollY = window.scrollY;
+      updateVoidTeaser();
+    }
+
+    function updateVoidTeaser() {
+      if (!voidTeaser) return;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const show = !voidActive && maxScroll > 120 && window.scrollY >= maxScroll - 280;
+      voidTeaser.classList.toggle("is-visible", show);
+      voidTeaser.setAttribute("aria-hidden", String(!show));
     }
 
     function atBottom() {
@@ -150,6 +162,7 @@
     }
 
     function maybeTriggerVoid() {
+      if (voidTouch) return;
       if (!voidActive && performance.now() > voidCooldownUntil && atBottom()) showVoid();
     }
 
@@ -157,6 +170,7 @@
       const y = window.scrollY;
       if (y < lastVoidScrollY - 80) voidCooldownUntil = 0;
       lastVoidScrollY = y;
+      updateVoidTeaser();
       maybeTriggerVoid();
     }, { passive: true });
 
@@ -207,9 +221,11 @@
     voidOverlay.addEventListener("click", hideVoid);
     window.addEventListener("resize", () => {
       sizeVoid();
+      updateVoidTeaser();
       if (voidActive) startVoid();
     }, { passive: true });
 
     sizeVoid();
+    updateVoidTeaser();
   }
 })();
